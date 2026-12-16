@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دستیار سیگنال دریاگلد</title>
+<style>
+body {
+  margin: 0;
+  padding: 20px;
+  background: #101827;
+  color: white;
+  font-family: Tahoma, sans-serif;
+}
+.container {
+  max-width: 700px;
+  margin: auto;
+}
+.card {
+  background: #1c2a3d;
+  border: 1px solid #34445c;
+  border-radius: 15px;
+  padding: 20px;
+  margin-bottom: 15px;
+}
+h1 { color: #e8c77d; }
+.price {
+  font-size: 32px;
+  color: #e8c77d;
+}
+.status { color: #8ed8b7; }
+button {
+  background: #70d6b2;
+  border: 0;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="card">
+<h1>دستیار سیگنال دریاگلد</h1>
+<p>ربات پایش مظنه طلای آب‌شده</p>
+<p class="status">وضعیت اتصال: در انتظار اتصال به داده زنده</p>
+</div>
+
+<div class="card">
+<h2>قیمت مظنه</h2>
+<div class="price">---</div>
+<p>هنوز داده واقعی دریافت نشده است.</p>
+</div>
+
+<div class="card">
+<h2>تحلیل یک دقیقه‌ای</h2>
+<p>آخرین سیگنال: فعلاً سیگنالی صادر نشده</p>
+<p>خرید: —</p>
+<p>فروش: —</p>
+</div>
+
+<div class="card">
+<h2>وضعیت بازار</h2>
+<p>باز یا بسته بودن بازار پس از اتصال منبع قیمت مشخص می‌شود.</p>
+</div>
+
+<div class="card">
+<h2>اعلان گوشی</h2>
+<button onclick="enableAlerts()">فعال‌سازی اعلان</button>
+<p id="alertStatus">اعلان هنوز فعال نشده است.</p>
+</div>
+
+</div>
+
+<script>
+function enableAlerts() {
+  if (!("Notification" in window)) {
+    document.getElementById("alertStatus").innerText =
+      "مرورگر از اعلان پشتیبانی نمی‌کند.";
+    return;
+  }
+
+  Notification.requestPermission().then(function(permission) {
+    document.getElementById("alertStatus").innerText =
+      permission === "granted"
+      ? "مجوز اعلان فعال شد."
+      : "مجوز اعلان داده نشد.";
+  });
+}
+</script>
+</body>
+</html>
