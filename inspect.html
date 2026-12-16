@@ -1,0 +1,35 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بررسی اتصال دریاگلد</title>
+<style>
+body{background:#101827;color:white;font-family:Tahoma;padding:20px}
+.card{background:#1c2a3d;padding:18px;border-radius:12px;margin:12px 0}
+button{padding:12px;background:#70d6b2;border:0;border-radius:8px}
+</style>
+</head>
+<body>
+<h2>بررسی اتصال دریاگلد</h2>
+<div class="card">
+<p>وضعیت بررسی: آماده</p>
+<button onclick="check()">بررسی ارتباط سایت</button>
+<p id="result">هنوز بررسی نشده است.</p>
+</div>
+<script>
+async function check(){
+ const r=document.getElementById("result");
+ r.innerText="در حال بررسی...";
+ try{
+  const x=await fetch("https://daryagold.com/market/demo/mazaneh");
+  r.innerText="پاسخ سایت: "+x.status+
+  " | دریافت صفحه: "+(x.ok?"موفق":"ناموفق");
+ }catch(e){
+  r.innerText="دسترسی مستقیم از مرورگر محدود است: "+e.message;
+ }
+}
+</script>
+</body>
+</html>
