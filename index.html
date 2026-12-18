@@ -1,21 +1,27 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>دستیار سیگنال دریاگلد</title>
+
 <style>
+* { box-sizing: border-box; }
+
 body {
   margin: 0;
-  padding: 20px;
+  padding: 18px;
   background: #101827;
   color: white;
   font-family: Tahoma, sans-serif;
 }
+
 .container {
   max-width: 700px;
   margin: auto;
 }
+
 .card {
   background: #1c2a3d;
   border: 1px solid #34445c;
@@ -23,71 +29,187 @@ body {
   padding: 20px;
   margin-bottom: 15px;
 }
-h1 { color: #e8c77d; }
+
+h1 { color: #e8c77d; font-size: 23px; }
+
 .price {
-  font-size: 32px;
+  font-size: 34px;
   color: #e8c77d;
+  font-weight: bold;
+  direction: ltr;
+  text-align: right;
 }
+
 .status { color: #8ed8b7; }
+
+.good { color: #70d6b2; }
+.bad { color: #ff7777; }
+.muted { color: #aab8ca; }
+
 button {
   background: #70d6b2;
+  color: #10213d;
   border: 0;
   padding: 12px 20px;
   border-radius: 8px;
   font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.small {
+  font-size: 13px;
+  color: #aab8ca;
+  line-height: 2;
 }
 </style>
 </head>
+
 <body>
 <div class="container">
 
 <div class="card">
 <h1>دستیار سیگنال دریاگلد</h1>
 <p>ربات پایش مظنه طلای آب‌شده</p>
-<p class="status">وضعیت اتصال: در انتظار اتصال به داده زنده</p>
+<p id="connection" class="status">در حال اتصال به سرور...</p>
+<p id="lastUpdate" class="small">آخرین دریافت: ---</p>
 </div>
 
 <div class="card">
 <h2>قیمت مظنه</h2>
-<div class="price">---</div>
-<p>هنوز داده واقعی دریافت نشده است.</p>
+<div id="price" class="price">---</div>
+<p id="priceStatus" class="muted">در انتظار دریافت قیمت واقعی</p>
 </div>
 
 <div class="card">
 <h2>تحلیل یک دقیقه‌ای</h2>
-<p>آخرین سیگنال: فعلاً سیگنالی صادر نشده</p>
+<p id="signal">موتور تحلیل هنوز فعال نشده است.</p>
 <p>خرید: —</p>
 <p>فروش: —</p>
+<p class="small">تا زمان تکمیل و آزمایش موتور تحلیل، سیگنال معاملاتی صادر نمی‌شود.</p>
 </div>
 
 <div class="card">
-<h2>وضعیت بازار</h2>
-<p>باز یا بسته بودن بازار پس از اتصال منبع قیمت مشخص می‌شود.</p>
+<h2>وضعیت بازار و داده</h2>
+<p id="marketStatus">وضعیت دریافت قیمت هنوز مشخص نیست.</p>
+<p class="small">تازه بودن داده به‌تنهایی به معنی باز بودن رسمی بازار نیست.</p>
 </div>
 
 <div class="card">
 <h2>اعلان گوشی</h2>
 <button onclick="enableAlerts()">فعال‌سازی اعلان</button>
-<p id="alertStatus">اعلان هنوز فعال نشده است.</p>
+<p id="alertStatus" class="small">اعلان هنوز فعال نشده است.</p>
 </div>
 
 </div>
 
 <script>
-function enableAlerts() {
+const SERVER =
+"https://daryagold-bridge.mohsenerfani1200.workers.dev/latest";
+
+let lastPrice = null;
+let lastTimestamp = null;
+
+function faNumber(value) {
+  return Number(value).toLocaleString("fa-IR");
+}
+
+function showConnection(message, good) {
+  const el = document.getElementById("connection");
+  el.innerText = message;
+  el.className = good ? "good" : "bad";
+}
+
+async function getPrice() {
+  try {
+    const response = await fetch(SERVER + "?t=" + Date.now(), {
+      method: "GET",
+      cache: "no-store"
+    });
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    const result = await response.json();
+
+    if (!result.success || !result.data ||
+        !result.data.price || !result.data.timestamp) {
+      throw new Error("داده قیمت موجود نیست");
+    }
+
+    const price = String(result.data.price);
+    const timestamp = Number(result.data.timestamp);
+
+    if (!/^\d+$/.test(price) || !Number.isFinite(timestamp)) {
+      throw new Error("اطلاعات قیمت معتبر نیست");
+    }
+
+    lastPrice = price;
+    lastTimestamp = timestamp;
+
+    document.getElementById("price").innerText =
+      faNumber(Number(price));
+
+    const date = new Date(timestamp);
+
+    document.getElementById("lastUpdate").innerText =
+      "آخرین دریافت: " +
+      date.toLocaleTimeString("fa-IR");
+
+    const age = Date.now() - timestamp;
+
+    if (age >= 0 && age < 20000) {
+      showConnection("اتصال برقرار است | دریافت داده زنده", true);
+
+      document.getElementById("priceStatus").innerText =
+        "قیمت از سرور دریافت شد.";
+
+      document.getElementById("marketStatus").innerText =
+        "دریافت قیمت فعال است؛ وضعیت رسمی باز یا بسته بودن بازار هنوز مشخص نیست.";
+    } else {
+      showConnection("اتصال برقرار است، اما قیمت قدیمی است", false);
+
+      document.getElementById("priceStatus").innerText =
+        "آخرین قیمت ذخیره‌شده نمایش داده می‌شود.";
+
+      document.getElementById("marketStatus").innerText =
+        "داده جدید دریافت نشده است؛ وضعیت بازار نامشخص است.";
+    }
+
+  } catch (error) {
+    showConnection("خطا در دریافت اطلاعات از سرور", false);
+
+    document.getElementById("priceStatus").innerText =
+      "ارتباط برقرار نشد: " + error.message;
+
+    document.getElementById("marketStatus").innerText =
+      "دریافت داده قطع شده یا سرور در دسترس نیست.";
+  }
+}
+
+async function enableAlerts() {
+  const el = document.getElementById("alertStatus");
+
   if (!("Notification" in window)) {
-    document.getElementById("alertStatus").innerText =
-      "مرورگر از اعلان پشتیبانی نمی‌کند.";
+    el.innerText = "مرورگر از اعلان پشتیبانی نمی‌کند.";
     return;
   }
 
-  Notification.requestPermission().then(function(permission) {
-    document.getElementById("alertStatus").innerText =
-      permission === "granted"
-      ? "مجوز اعلان فعال شد."
+  try {
+    const permission = await Notification.requestPermission();
+
+    el.innerText = permission === "granted"
+      ? "مجوز اعلان گوشی فعال شد."
       : "مجوز اعلان داده نشد.";
-  });
+  } catch (error) {
+    el.innerText = "فعال‌سازی اعلان ناموفق بود.";
+  }
 }
+
+getPrice();
+setInterval(getPrice, 3000);
 </script>
+
 </body>
 </html>
